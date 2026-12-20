@@ -187,22 +187,20 @@
             flex: none;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 8px 12px;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            padding: 0;
             border: 1px solid var(--border-strong);
             border-radius: 6px;
             background: var(--surface);
             color: var(--text);
-            font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-            font-weight: 600;
-            font-size: 1rem;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
             cursor: pointer;
             box-shadow: var(--shadow);
         }
 
-        .theme-toggle:hover { border-color: var(--accent); }
+        .theme-toggle .icon { width: 20px; height: 20px; }
+        .theme-toggle:hover { border-color: var(--accent); color: var(--accent-ink); }
         .theme-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
         .layout {
@@ -534,6 +532,21 @@
         .history-result.is-ok { color: var(--ok); }
         .history-meta { font-size: 0.85rem; color: var(--muted); }
 
+        /* ---------- Signature ---------- */
+        .signature {
+            margin-top: 40px;
+            text-align: center;
+            font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .signature strong { color: var(--text); font-weight: 700; }
+        .signature .heart { display: inline-block; margin: 0 2px; text-transform: none; }
+
         .hidden { display: none !important; }
 
         .visually-hidden {
@@ -551,7 +564,7 @@
         }
 
         @media (max-width: 480px) {
-            header { flex-direction: column; align-items: flex-start; }
+            header { align-items: flex-start; }
             .actions { flex-direction: column; }
             .panel { padding: 18px; }
         }
@@ -591,8 +604,7 @@
                 <p class="subtitle">Upload or photograph a concrete surface to check it for cracks.</p>
             </div>
             <button type="button" class="theme-toggle" id="themeToggle">
-                <svg class="icon"><use id="themeIcon" href="#i-moon"/></svg>
-                <span id="themeLabel">Dark mode</span>
+                <svg class="icon" aria-hidden="true"><use id="themeIcon" href="#i-moon"/></svg>
             </button>
         </header>
 
@@ -693,6 +705,10 @@
             <h2 id="historyHeading">Recent analyses</h2>
             <ul class="history-list" id="historyList"></ul>
         </section>
+
+        <footer class="signature">
+            Made with <span class="heart" role="img" aria-label="love">❤️</span> by <strong>Aditya</strong>
+        </footer>
     </div>
 
     <script>
@@ -735,15 +751,14 @@
         // ---------- Theme ----------
         const themeToggle = $('themeToggle');
         const themeIcon = $('themeIcon');
-        const themeLabel = $('themeLabel');
         const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
         function applyTheme(theme) {
             document.documentElement.dataset.theme = theme;
             const next = theme === 'dark' ? 'light' : 'dark';
             themeIcon.setAttribute('href', next === 'dark' ? '#i-moon' : '#i-sun');
-            themeLabel.textContent = next === 'dark' ? 'Dark mode' : 'Light mode';
             themeToggle.setAttribute('aria-label', `Switch to ${next} mode`);
+            themeToggle.title = `Switch to ${next} mode`;
         }
 
         applyTheme(document.documentElement.dataset.theme);
