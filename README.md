@@ -4,6 +4,10 @@ A web app that checks a photo of a concrete surface for cracks. Upload an image 
 
 **99.1% accuracy** on 8,000 test images the model never saw during training.
 
+**Try it live: <https://concrete-crack-detection.onrender.com>**
+
+> The live site runs on Render's free plan, which sleeps after 15 minutes without visitors. If it's been quiet, the first visit can take up to a minute to load.
+
 <p>
   <img src="docs/screenshot-desktop-light.png" alt="Desktop view in light mode showing a crack detected with 100% confidence" width="68%">
   <img src="docs/screenshot-mobile-dark.png" alt="Phone view in dark mode" width="24%">
@@ -179,13 +183,29 @@ Images over 15 MB, and anything that isn't a readable image, are rejected with a
 
 ### Render
 
-The repo includes a [Render Blueprint](https://render.com/docs/infrastructure-as-code) (`render.yaml`) set up for Render's **free plan**.
+The live site runs on [Render](https://render.com)'s free plan. There are two ways to set it up.
 
-1. Sign in to [Render](https://render.com) with GitHub.
+**Option A: Blueprint (uses `render.yaml`)**
+
+1. Sign in to Render with GitHub.
 2. Choose **New → Blueprint** and pick this repository.
-3. Render reads `render.yaml` and creates a web service called `concrete-crack-detection`. Select **Apply**.
+3. Render reads [`render.yaml`](render.yaml) and creates a web service called `concrete-crack-detection`. Select **Apply**.
 
-The first build takes a few minutes. After that, Render redeploys every time `main` changes. Your app's address appears at the top of the service page, ending in `.onrender.com`.
+**Option B: Web Service (settings entered by hand)**
+
+A plain Web Service ignores `render.yaml`, so enter these settings yourself:
+
+| Setting | Value |
+|---|---|
+| Runtime | Python 3 |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Health Check Path | `/healthz` |
+| Instance Type | Free |
+
+> **Check the start command.** Render may pre-fill `python app.py`, which fails with *"can't open file … app.py"* because this repo has no `app.py`. Replace it with the command above.
+
+Either way, the first build takes a few minutes. Render picks up the Python version from [`.python-version`](.python-version) and redeploys every time `main` changes. Your app's address appears at the top of the service page, ending in `.onrender.com`.
 
 Free services go to sleep after 15 minutes without visitors, so the first visit after a quiet spell can take up to a minute to load.
 
