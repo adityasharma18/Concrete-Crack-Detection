@@ -605,41 +605,56 @@
             quickActions.classList.add('hidden');
         }
 
-        // Enhanced Prediction with Progress
-        predictBtn.addEventListener('click', function() {
+        // Prediction: send the image to the server's /predict endpoint
+        predictBtn.addEventListener('click', async function() {
             predictBtn.disabled = true;
             predictBtn.innerHTML = '<span class="btn-icon">⏳</span> Analyzing...';
             predictBtn.classList.add('processing');
             progressContainer.classList.remove('hidden');
-            
+
+            // Indeterminate progress: creep toward 90% until the server answers
             let progress = 0;
+            const setProgress = (v) => {
+                progressFill.style.width = `${v}%`;
+                progressText.textContent = `${Math.round(v)}%`;
+            };
+            setProgress(0);
             const interval = setInterval(() => {
-                progress += Math.random() * 10;
-                if (progress > 100) progress = 100;
-                progressFill.style.width = `${progress}%`;
-                progressText.textContent = `${Math.round(progress)}%`;
-                
-                if (progress === 100) {
-                    clearInterval(interval);
-                    showResults();
-                }
-            }, 200);
+                progress += (90 - progress) * 0.15;
+                setProgress(progress);
+            }, 150);
+
+            try {
+                const res = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: imagePreview.src })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || `Server error ${res.status}`);
+                clearInterval(interval);
+                setProgress(100);
+                showResults(data);
+            } catch (err) {
+                clearInterval(interval);
+                progressContainer.classList.add('hidden');
+                alert('Prediction failed: ' + err.message);
+            } finally {
+                predictBtn.innerHTML = '<span class="btn-icon">🔍</span> Analyze for Cracks';
+                predictBtn.classList.remove('processing');
+                predictBtn.disabled = false;
+            }
         });
 
-        function showResults() {
-            predictBtn.innerHTML = '<span class="btn-icon">🔍</span> Analyze for Cracks';
-            predictBtn.classList.remove('processing');
-            predictBtn.disabled = false;
-            
+        function showResults(data) {
             predictionContainer.classList.remove('hidden');
             historySection.classList.remove('hidden');
             quickActions.classList.remove('hidden');
-            
-            const isCracked = Math.random() > 0.5;
-            const confidence = Math.floor(Math.random() * 20) + 80;
+
+            const isCracked = data.crack;
+            const confidenceText = data.confidence + '%';
             const predictionText = document.querySelector('.prediction');
-            const confidenceText = confidence + '%';
-            
+
             if (isCracked) {
                 predictionText.textContent = "Prediction: Crack Detected!";
                 predictionText.className = "prediction has-crack";
@@ -649,7 +664,7 @@
                 predictionText.className = "prediction no-crack";
                 predictionContainer.style.backgroundColor = "#D1FAE5";
             }
-            
+
             confidenceDisplay.textContent = "Confidence: " + confidenceText;
             addToHistory(imagePreview.src, isCracked, confidenceText);
         }
