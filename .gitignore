@@ -1,10 +1,10 @@
 venv/
-model/
-model/*.h5
-model/*.keras
+.venv/
+# Trained models: keep the small TFLite model the server uses, ignore the rest
+model/*
+!model/concrete_crack_model.tflite
 __pycache__/
 *.pyc
 *.log
 .DS_Store
 .env
-.venv/
