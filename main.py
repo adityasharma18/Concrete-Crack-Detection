@@ -2,10 +2,11 @@ import base64
 import binascii
 import io
 import os
+import threading
 from pathlib import Path
 
 import numpy as np
-import tensorflow as tf
+from ai_edge_litert.interpreter import Interpreter
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,19 +15,26 @@ from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "model" / "concrete_crack_model.keras"
+MODEL_PATH = BASE_DIR / "model" / "concrete_crack_model.tflite"
 IMG_SIZE = (150, 150)
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
-# Optional: fetch the model from Google Drive when it isn't present (e.g. on Render).
-FILE_ID = os.environ.get("MODEL_DRIVE_ID")
-if FILE_ID and not MODEL_PATH.exists():
-    import gdown
+# The model runs with LiteRT (TensorFlow Lite), which needs far less memory than
+# full TensorFlow. Create it with train.py, then export_tflite.py.
+interpreter = Interpreter(model_path=str(MODEL_PATH))
+interpreter.allocate_tensors()
+INPUT_INDEX = interpreter.get_input_details()[0]["index"]
+OUTPUT_INDEX = interpreter.get_output_details()[0]["index"]
+model_lock = threading.Lock()  # the interpreter is not thread-safe
 
-    MODEL_PATH.parent.mkdir(exist_ok=True)
-    gdown.download(f"https://drive.google.com/uc?id={FILE_ID}", str(MODEL_PATH), quiet=False)
 
-model = tf.keras.models.load_model(MODEL_PATH)
+def crack_probability(img: Image.Image) -> float:
+    arr = np.asarray(img.resize(IMG_SIZE, Image.Resampling.BILINEAR), dtype=np.float32)[None] / 255.0
+    with model_lock:
+        interpreter.set_tensor(INPUT_INDEX, arr)
+        interpreter.invoke()
+        return float(interpreter.get_tensor(OUTPUT_INDEX)[0][0])
+
 
 app = FastAPI(title="Concrete Crack Detection")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
@@ -56,11 +64,14 @@ def index(request: Request):
     return templates.TemplateResponse(request, "index.html")
 
 
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
+
+
 @app.post("/predict")
 def predict(req: PredictRequest):
-    img = decode_image(req.image).resize(IMG_SIZE)
-    arr = np.asarray(img, dtype=np.float32)[None] / 255.0
-    p_crack = float(model.predict(arr, verbose=0)[0][0])
+    p_crack = crack_probability(decode_image(req.image))
     is_crack = p_crack >= 0.5
     return {
         "crack": is_crack,

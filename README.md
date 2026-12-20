@@ -22,6 +22,8 @@ A web app that checks a photo of a concrete surface for cracks. Upload an image 
 
 The browser sends the image to a small FastAPI server. The server resizes it to 150×150 pixels and runs it through the CNN, which outputs the probability of a crack. At 50% or above the result is "Crack detected".
 
+The model is trained with TensorFlow, then converted to **TensorFlow Lite**. The server runs the converted model with [LiteRT](https://ai.google.dev/edge/litert), so it doesn't need TensorFlow at all. That cuts the server's memory from about 780 MB to about 145 MB, small enough for free hosting, and the converted model is only 9.7 MB, so it's included in this repo.
+
 ### The model
 
 A small CNN built with TensorFlow/Keras:
@@ -39,6 +41,8 @@ It was trained for 5 epochs on CPU, taking about 20 minutes on an 8-core laptop.
 | Validation | 8,000 | 98.9% |
 | **Test** | **8,000** | **99.1%** |
 
+The converted TensorFlow Lite model scores the same on the test set: 99.08% (7,926 of 8,000).
+
 ### The dataset
 
 [Concrete Crack Images for Classification](https://data.mendeley.com/datasets/5y9wdsg2zt/2) by Çağlar Fırat Özgenel (Mendeley Data, CC BY 4.0). It contains 40,000 colour images, each 227×227 pixels, split evenly between cracked (`Positive`) and uncracked (`Negative`) surfaces.
@@ -49,9 +53,11 @@ The training used the copy on Hugging Face, [`mohammadnajeeb/concrete_crack_imag
 
 ## Getting started
 
-You need Python 3.10 or newer. The model in this README was trained with Python 3.14 and TensorFlow 2.22. The trained model isn't stored in this repo because it's 58 MB, so the first step is to train it.
+The trained model is included, so you can run the app straight away. Training your own is optional.
 
-### 1. Install
+You need Python 3.11 or newer.
+
+### Run the app
 
 ```bash
 git clone https://github.com/adityasharma18/Concrete-Crack-Detection.git
@@ -59,11 +65,20 @@ cd Concrete-Crack-Detection
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+uvicorn main:app --port 8000
 ```
 
-### 2. Get the dataset
+Then open <http://localhost:8000>.
 
-Download the three splits from Hugging Face (about 245 MB) and unzip them into one folder:
+### Train your own model (optional)
+
+Training needs TensorFlow, which is in a separate requirements file so the server stays small:
+
+```bash
+pip install -r requirements-train.txt
+```
+
+**1. Get the dataset.** Download the three splits from Hugging Face (about 245 MB) and unzip them into one folder:
 
 ```bash
 mkdir crack_dataset && cd crack_dataset
@@ -83,25 +98,23 @@ crack_dataset/
 └── test/        Negative/  Positive/
 ```
 
-### 3. Train the model
+**2. Train.** The second argument is the number of epochs. The script prints the test accuracy and saves `model/concrete_crack_model.keras`.
 
 ```bash
 python train.py crack_dataset 5
 ```
 
-The second argument is the number of epochs. The script prints the test accuracy at the end and saves the model to `model/concrete_crack_model.keras`.
-
-### 4. Run the app
+**3. Convert for the server.** This writes `model/concrete_crack_model.tflite`, which is the file the app loads. `--check` also measures the converted model's test accuracy.
 
 ```bash
-uvicorn main:app --port 8000
+python export_tflite.py --check crack_dataset
 ```
 
-Then open <http://localhost:8000>.
+The model in this repo was trained with Python 3.14 and TensorFlow 2.22.
 
 ### Windows note
 
-On Windows PCs with **Smart App Control** turned on, TensorFlow fails to load with *"An Application Control policy has blocked this file"*. If that happens, run the steps above inside WSL (Ubuntu) instead. [`serve.sh`](serve.sh) starts the app from WSL, and it opens in your Windows browser as normal:
+On Windows PCs with **Smart App Control** turned on, both TensorFlow and LiteRT fail to load with *"An Application Control policy has blocked this file"*. If that happens, run the steps above inside WSL (Ubuntu) instead. [`serve.sh`](serve.sh) starts the app from WSL, and it opens in your Windows browser as normal:
 
 ```bash
 wsl -d Ubuntu -- bash /mnt/c/path/to/Concrete-Crack-Detection/serve.sh
@@ -141,25 +154,47 @@ Example response:
 
 Images over 15 MB, and anything that isn't a readable image, are rejected with a `400` or `413` error and a message.
 
+**`GET /healthz`** returns `{"status": "ok"}` once the server is ready. Render uses it as a health check.
+
 ## Project structure
 
 ```
-├── main.py                         FastAPI server: serves the page and /predict
-├── train.py                        Trains the CNN and saves the model
-├── serve.sh                        Starts the server inside WSL
+├── main.py                         FastAPI server: serves the page, /predict and /healthz
+├── model/
+│   └── concrete_crack_model.tflite The trained model the server loads (9.7 MB)
 ├── templates/index.html            The web page (HTML, CSS and JavaScript in one file)
 ├── static/                         Sample image and the notebook's accuracy graph
+├── train.py                        Trains the CNN and saves the Keras model
+├── export_tflite.py                Converts the Keras model to TensorFlow Lite
+├── requirements.txt                Server dependencies (no TensorFlow)
+├── requirements-train.txt          Adds TensorFlow, for training and converting
+├── render.yaml, .python-version    Render deployment settings
+├── Dockerfile                      Container image for other hosts
+├── serve.sh                        Starts the server inside WSL
 ├── Concrete_Crack_Detection.ipynb  Original training notebook
-├── requirements.txt
-├── Dockerfile, render.yaml, Procfile   Deployment configs
 └── docs/                           README screenshots
 ```
 
 ## Deployment
 
-`main.py` can download the model when it starts. Upload `model/concrete_crack_model.keras` to Google Drive, share it, and set the file's ID in the `MODEL_DRIVE_ID` environment variable. Without either that or a local model file, the server won't start.
+### Render
 
-`render.yaml` and the `Dockerfile` target Python 3.10. They predate the current version of the app and haven't been tested with it.
+The repo includes a [Render Blueprint](https://render.com/docs/infrastructure-as-code) (`render.yaml`) set up for Render's **free plan**.
+
+1. Sign in to [Render](https://render.com) with GitHub.
+2. Choose **New → Blueprint** and pick this repository.
+3. Render reads `render.yaml` and creates a web service called `concrete-crack-detection`. Select **Apply**.
+
+The first build takes a few minutes. After that, Render redeploys every time `main` changes. Your app's address appears at the top of the service page, ending in `.onrender.com`.
+
+Free services go to sleep after 15 minutes without visitors, so the first visit after a quiet spell can take up to a minute to load.
+
+### Docker
+
+```bash
+docker build -t crack-detection .
+docker run -p 8000:8000 crack-detection
+```
 
 ---
 
