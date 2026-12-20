@@ -4,892 +4,874 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Concrete Crack Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary: #4F46E5;
-            --primary-dark: #4338CA;
-            --secondary: #10B981;
-            --danger: #EF4444;
-            --warning: #F59E0B;
-            --light: #F3F4F6;
-            --dark: #1F2937;
-            --gray: #6B7280;
+            --bg: #F4F5F7;
+            --surface: #FFFFFF;
+            --border: #E2E5EA;
+            --text: #16191F;
+            --muted: #5F6675;
+            --accent: #1F4FD1;
+            --accent-hover: #1A42B0;
+            --accent-soft: #EEF2FD;
+            --crack: #B42318;
+            --crack-soft: #FEF3F2;
+            --ok: #067647;
+            --ok-soft: #ECFDF3;
+            --radius: 12px;
         }
 
+        * { box-sizing: border-box; }
+
         body {
-            font-family: 'Inter', sans-serif;
-            min-height: 100vh;
+            margin: 0;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 40px 20px 56px;
+        }
+
+        header { margin-bottom: 28px; }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 0 0 4px;
+        }
+
+        .subtitle {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+        }
+
+        .panel h2 {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            margin: 0 0 16px;
+        }
+
+        .icon {
+            width: 18px;
+            height: 18px;
+            flex: none;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* ---------- Image panel ---------- */
+        .stage {
+            position: relative;
+            aspect-ratio: 4 / 3;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #F8F9FB;
+        }
+
+        .drop-zone {
+            position: absolute;
+            inset: 0;
+            width: 100%;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: flex-start;
-            margin: 0;
-            padding: 40px 20px;
-            color: var(--dark);
-            overflow: auto;
-            position: relative;
-        }
-
-        body::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
-            background-size: 400% 400%;
-            animation: gradientBG 15s ease infinite;
-            z-index: -2;
-            opacity: 0.6;
-        }
-
-        body::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: radial-gradient(circle, transparent 20%, #000 20%, #000 80%, transparent 80%, transparent),
-                        radial-gradient(circle, transparent 20%, #000 20%, #000 80%, transparent 80%, transparent) 50px 50px;
-            background-size: 100px 100px;
-            z-index: -1;
-            opacity: 0.05;
-        }
-
-        @keyframes gradientBG {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        .container {
-            text-align: center;
-            max-width: 500px;
-            width: 100%;
-            backdrop-filter: blur(8px);
-            background: rgba(255, 255, 255, 0.85);
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
-            margin-bottom: 20px;
-        }
-
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 2rem;
-            font-weight: 700;
-            background: linear-gradient(90deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-
-        .card {
-            background: white;
-            border-radius: 16px;
-            padding: 2.5rem;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-            margin-bottom: 2rem;
-            border: 1px solid rgba(0, 0, 0, 0.05);
-        }
-
-        .button-group {
-            display: flex;
-            gap: 1rem;
-            margin-top: 1.5rem;
             justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            padding: 0.75rem 1.5rem;
-            border-radius: 12px;
-            font-weight: 600;
+            gap: 6px;
+            border: 2px dashed #C9CED6;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--muted);
+            font: inherit;
             cursor: pointer;
-            transition: all 0.3s ease;
-            border: none;
-            font-size: 1rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 180px;
+            transition: border-color 0.15s, background 0.15s;
         }
 
-        .btn-upload {
-            background: var(--primary);
-            color: white;
-            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
+        .drop-zone:hover,
+        .drop-zone.dragging {
+            border-color: var(--accent);
+            background: var(--accent-soft);
         }
 
-        .btn-upload:hover {
-            background: var(--primary-dark);
-            transform: translateY(-2px);
-            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);
-        }
+        .drop-zone:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-        .btn-capture {
-            background: var(--secondary);
-            color: white;
-            box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.3);
-        }
+        .drop-zone .icon { width: 32px; height: 32px; color: var(--accent); margin-bottom: 6px; }
+        .drop-title { font-weight: 600; color: var(--text); }
+        .drop-hint { font-size: 0.85rem; }
 
-        .btn-capture:hover {
-            background: #0D9F6E;
-            transform: translateY(-2px);
-            box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);
-        }
-
-        .btn-predict {
-            background: var(--warning);
-            color: white;
-            box-shadow: 0 4px 6px -1px rgba(245, 158, 11, 0.3);
-            margin-top: 1.5rem;
-            width: 100%;
-        }
-
-        .btn-predict:hover {
-            background: #D97706;
-            transform: translateY(-2px);
-            box-shadow: 0 10px 15px -3px rgba(245, 158, 11, 0.3);
-        }
-
-        .btn-icon {
-            margin-right: 8px;
-            font-size: 1.2rem;
-        }
-
-        .prediction-container {
-            margin-top: 2rem;
-            padding: 1.5rem;
-            border-radius: 12px;
-            background-color: var(--light);
-            transition: all 0.3s ease;
-        }
-
-        .prediction {
-            font-size: 1.5rem;
-            font-weight: 600;
-            margin: 0;
-        }
-
-        .confidence {
-            font-size: 1rem;
-            margin-top: 0.5rem;
-            color: var(--gray);
-        }
-
-        .no-crack {
-            color: var(--secondary);
-        }
-
-        .has-crack {
-            color: var(--danger);
-        }
-
-        .preview-container {
-            width: 100%;
-            max-height: 300px;
-            border-radius: 12px;
-            margin-top: 1.5rem;
-            border: 2px dashed var(--gray);
-            padding: 10px;
-            background: var(--light);
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .preview-container.active {
-            border-color: var(--primary);
-            background: rgba(79, 70, 229, 0.05);
-        }
-
-        .preview-message {
-            text-align: center;
-            padding: 20px;
-            color: var(--gray);
-        }
-
-        .image-preview, .camera-preview {
+        .stage img,
+        .stage video {
+            position: absolute;
+            inset: 0;
             width: 100%;
             height: 100%;
             object-fit: contain;
-            display: none;
+            background: #0F1115;
         }
 
-        .hidden {
-            display: none;
+        .clear-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(15, 17, 21, 0.7);
+            color: #fff;
+            font: inherit;
+            font-size: 0.85rem;
+            cursor: pointer;
         }
 
-        #fileInput {
-            display: none;
+        .clear-btn:hover { background: rgba(15, 17, 21, 0.85); }
+        .clear-btn .icon { width: 14px; height: 14px; }
+
+        .snap-btn {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
         }
 
-        .processing {
-            animation: pulse 1.5s infinite;
+        .guidance {
+            display: flex;
+            gap: 10px;
+            margin: 14px 0 0;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #F8F9FB;
+            color: var(--muted);
+            font-size: 0.875rem;
         }
 
-        .history {
-            margin-top: 2rem;
-            text-align: left;
-            max-height: 300px;
-            overflow-y: auto;
-            padding-right: 10px;
+        .guidance .icon { width: 16px; height: 16px; margin-top: 2px; color: var(--accent); }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
         }
 
-        .history h3 {
-            border-bottom: 2px solid var(--primary);
-            padding-bottom: 0.5rem;
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font: inherit;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+        }
+
+        .btn:hover:not(:disabled) { background: #F4F5F7; }
+        .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+        .actions .btn { flex: 1; }
+        .btn-analyze { width: 100%; margin-top: 10px; padding: 12px 16px; }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---------- Result panel ---------- */
+        .empty-state {
+            padding: 32px 8px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .empty-state .icon { width: 36px; height: 36px; color: #B4BAC5; margin-bottom: 8px; }
+        .empty-state p { margin: 0; }
+
+        .verdict {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+        }
+
+        .verdict .icon { width: 28px; height: 28px; }
+        .verdict-label { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+        .verdict-sub { font-size: 0.9rem; color: var(--muted); }
+
+        .verdict.is-crack { background: var(--crack-soft); border-color: #FECDCA; }
+        .verdict.is-crack .icon, .verdict.is-crack .verdict-label { color: var(--crack); }
+        .verdict.is-ok { background: var(--ok-soft); border-color: #ABEFC6; }
+        .verdict.is-ok .icon, .verdict.is-ok .verdict-label { color: var(--ok); }
+
+        .meter { margin-top: 20px; }
+
+        .meter-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            margin-bottom: 8px;
+        }
+
+        .meter-head strong { font-variant-numeric: tabular-nums; }
+
+        .meter-track {
+            position: relative;
+            height: 10px;
+            border-radius: 5px;
+            background: #EDEFF2;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0;
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .meter-fill.is-crack { background: var(--crack); }
+        .meter-fill.is-ok { background: var(--ok); }
+
+        .meter-threshold {
+            position: absolute;
+            top: -4px;
+            bottom: -4px;
+            left: 50%;
+            width: 2px;
+            background: var(--text);
+        }
+
+        .meter-scale {
+            position: relative;
+            height: 18px;
+            margin-top: 6px;
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
+        .meter-scale span { position: absolute; }
+        .meter-scale span:nth-child(2) { left: 50%; transform: translateX(-50%); }
+        .meter-scale span:last-child { right: 0; }
+
+        .note {
+            margin: 14px 0 0;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .note.borderline { color: #93370D; }
+
+        .result-actions { margin-top: 20px; }
+
+        /* ---------- History ---------- */
+        .history { margin-top: 20px; }
+
+        .history-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
         }
 
         .history-item {
             display: flex;
             align-items: center;
-            padding: 0.5rem 0;
-            border-bottom: 1px solid #eee;
+            gap: 14px;
+            padding: 10px 0;
+            border-top: 1px solid var(--border);
         }
+
+        .history-item:first-child { border-top: none; padding-top: 0; }
 
         .history-item img {
-            width: 60px;
-            height: 60px;
+            width: 52px;
+            height: 52px;
             object-fit: cover;
             border-radius: 8px;
-            margin-right: 1rem;
+            flex: none;
         }
 
-        .history-result {
-            font-weight: 600;
-        }
+        .history-main { flex: 1; min-width: 0; }
+        .history-result { font-weight: 600; }
+        .history-result.is-crack { color: var(--crack); }
+        .history-result.is-ok { color: var(--ok); }
+        .history-meta { font-size: 0.85rem; color: var(--muted); }
 
-        .crack {
-            color: var(--danger);
-        }
+        .hidden { display: none !important; }
 
-        .no-crack-history {
-            color: var(--secondary);
-        }
-
-        #snapBtn {
+        .visually-hidden {
             position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 10;
-        }
-
-        /* New Styles for Enhancements */
-        .drop-zone {
-            border: 2px dashed var(--primary);
-            padding: 2rem;
-            text-align: center;
-            border-radius: 12px;
-            margin: 1rem 0;
-            background: rgba(79, 70, 229, 0.05);
-            transition: all 0.3s ease;
-        }
-
-        .drop-zone p {
-            margin: 0.5rem 0;
-        }
-
-        .file-types {
-            font-size: 0.8rem;
-            color: var(--gray);
-        }
-
-        .progress-container {
-            margin: 1rem 0;
-            display: none;
-        }
-
-        .progress-bar {
-            width: 100%;
-            background: #f3f4f6;
-            border-radius: 8px;
-            height: 8px;
+            width: 1px;
+            height: 1px;
             overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
         }
 
-        .progress-fill {
-            height: 100%;
-            background: var(--primary);
-            width: 0%;
-            border-radius: 8px;
-            transition: width 0.3s;
+        @media (max-width: 860px) {
+            .layout { grid-template-columns: 1fr; }
+            .page { padding-top: 28px; }
         }
 
-        .progress-text {
-            font-size: 0.8rem;
-            margin-top: 0.5rem;
-            text-align: right;
-            color: var(--gray);
-        }
-
-        .quick-actions {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.5rem;
-            margin: 1rem 0;
-        }
-
-        .quick-btn {
-            padding: 0.5rem;
-            border-radius: 8px;
-            background: var(--light);
-            border: none;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            font-size: 0.9rem;
-            transition: all 0.2s;
-        }
-
-        .quick-btn:hover {
-            background: #e5e7eb;
-        }
-
-        .history-time {
-            font-size: 0.8rem;
-            color: var(--gray);
-            margin-left: 1rem;
-        }
-
-        @keyframes pulse {
-            0% { opacity: 0.6; }
-            50% { opacity: 1; }
-            100% { opacity: 0.6; }
-        }
-
-        @media (max-width: 600px) {
-            .button-group {
-                flex-direction: column;
-            }
-            
-            .btn {
-                width: 100%;
-            }
+        @media (max-width: 480px) {
+            .actions { flex-direction: column; }
+            .panel { padding: 18px; }
         }
     </style>
-    <!-- Add jsPDF library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
 </head>
 <body>
-    <div class="container">
-        <h1>Concrete Crack Detection</h1>
-        
-        <div class="card">
-            <div id="uploadSection">
-                <!-- Enhanced Drop Zone -->
-                <div id="dropZone" class="drop-zone">
-                    <p>📁 Drag & Drop Image Here</p>
-                    <p class="file-types">Supports JPG, PNG, WEBP</p>
+    <!-- Icon sprite (line icons) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+        <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+        <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+    </svg>
+
+    <div class="page">
+        <header>
+            <h1>Concrete Crack Detection</h1>
+            <p class="subtitle">Upload or photograph a concrete surface to check it for cracks.</p>
+        </header>
+
+        <main class="layout">
+            <!-- Image panel -->
+            <section class="panel" aria-labelledby="imageHeading">
+                <h2 id="imageHeading">Image</h2>
+
+                <div class="stage" id="stage">
+                    <button type="button" class="drop-zone" id="dropZone">
+                        <svg class="icon"><use href="#i-upload"/></svg>
+                        <span class="drop-title">Drop an image here or click to browse</span>
+                        <span class="drop-hint">JPG, PNG or WEBP</span>
+                    </button>
+
+                    <img id="imagePreview" class="hidden" alt="Selected concrete surface">
+                    <video id="cameraPreview" class="hidden" autoplay playsinline muted></video>
+                    <canvas id="photoCanvas" class="hidden"></canvas>
+
+                    <button type="button" class="clear-btn hidden" id="clearBtn">
+                        <svg class="icon"><use href="#i-x"/></svg> Remove
+                    </button>
+                    <button type="button" class="btn btn-primary snap-btn hidden" id="snapBtn">
+                        <svg class="icon"><use href="#i-camera"/></svg> Take photo
+                    </button>
                 </div>
 
-                <!-- Preview Container -->
-                <div id="previewContainer" class="preview-container hidden">
-                    <img id="imagePreview" class="image-preview" alt="Preview">
-                    <video id="cameraPreview" class="camera-preview" autoplay playsinline></video>
-                    <canvas id="photoCanvas" class="hidden"></canvas>
-                    <button id="snapBtn" class="btn btn-capture hidden">
-                        <span class="btn-icon">📸</span> Capture Photo
+                <p class="guidance">
+                    <svg class="icon"><use href="#i-info"/></svg>
+                    <span>For best results, fill the frame with the concrete surface. A close-up of one area works better than a photo of a whole wall.</span>
+                </p>
+
+                <div class="actions">
+                    <button type="button" class="btn" id="uploadBtn">
+                        <svg class="icon"><use href="#i-upload"/></svg> Upload image
+                    </button>
+                    <button type="button" class="btn" id="cameraBtn">
+                        <svg class="icon"><use href="#i-camera"/></svg> <span id="cameraBtnLabel">Use camera</span>
                     </button>
                 </div>
-                
-                <div class="button-group">
-                    <button class="btn btn-upload" onclick="document.getElementById('fileInput').click()">
-                        <span class="btn-icon">📁</span> Upload Image
-                    </button>
-                    <button class="btn btn-capture" id="captureBtn">
-                        <span class="btn-icon">📷</span> Open Camera
-                    </button>
-                </div>
-                
-                <input type="file" id="fileInput" accept="image/*">
-                
-                <!-- Analysis Progress -->
-                <div id="progressContainer" class="progress-container hidden">
-                    <div class="progress-bar">
-                        <div id="progressFill" class="progress-fill"></div>
-                    </div>
-                    <div id="progressText" class="progress-text">0%</div>
-                </div>
-                
-                <button class="btn btn-predict" id="predictBtn" disabled>
-                    <span class="btn-icon">🔍</span> Analyze for Cracks
+
+                <button type="button" class="btn btn-primary btn-analyze" id="analyzeBtn" disabled>
+                    <svg class="icon" id="analyzeIcon"><use href="#i-scan"/></svg>
+                    <span class="spinner hidden" id="analyzeSpinner" aria-hidden="true"></span>
+                    <span id="analyzeLabel">Analyze for cracks</span>
                 </button>
 
-                <!-- Quick Actions -->
-                <div id="quickActions" class="quick-actions hidden">
-                    <button class="quick-btn" id="copyBtn">
-                        📋 Copy Results
-                    </button>
-                    <button class="quick-btn" id="exportBtn">
-                        📤 Export Report
-                    </button>
-                </div>
-            </div>
-            
-            <div id="predictionContainer" class="prediction-container hidden">
-                <p class="prediction no-crack">Prediction: No Crack Detected</p>
-                <p class="confidence">Confidence: 92%</p>
-            </div>
-        </div>
+                <input type="file" id="fileInput" accept="image/*" class="visually-hidden" tabindex="-1">
+            </section>
 
-        <div class="history hidden" id="historySection">
-            <h3>Recent Analyses</h3>
-            <div id="historyItems"></div>
-        </div>
+            <!-- Result panel -->
+            <section class="panel" aria-labelledby="resultHeading" aria-live="polite">
+                <h2 id="resultHeading">Result</h2>
+
+                <div class="empty-state" id="emptyState">
+                    <svg class="icon"><use href="#i-image"/></svg>
+                    <p>Add an image and select <strong>Analyze for cracks</strong>.</p>
+                </div>
+
+                <div class="hidden" id="resultBody">
+                    <div class="verdict" id="verdict">
+                        <svg class="icon"><use id="verdictIcon" href="#i-check"/></svg>
+                        <div>
+                            <div class="verdict-label" id="verdictLabel"></div>
+                            <div class="verdict-sub" id="verdictSub"></div>
+                        </div>
+                    </div>
+
+                    <div class="meter">
+                        <div class="meter-head">
+                            <span>Crack probability</span>
+                            <strong id="probValue"></strong>
+                        </div>
+                        <div class="meter-track" role="img" id="meterTrack">
+                            <div class="meter-fill" id="meterFill"></div>
+                            <div class="meter-threshold" title="Decision threshold: 50%"></div>
+                        </div>
+                        <div class="meter-scale">
+                            <span>0%</span><span>50% threshold</span><span>100%</span>
+                        </div>
+                    </div>
+
+                    <p class="note" id="resultNote"></p>
+
+                    <div class="actions result-actions">
+                        <button type="button" class="btn" id="copyBtn">
+                            <svg class="icon"><use href="#i-copy"/></svg> <span>Copy result</span>
+                        </button>
+                        <button type="button" class="btn" id="exportBtn">
+                            <svg class="icon"><use href="#i-download"/></svg> <span>Export PDF</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <section class="panel history hidden" id="historySection" aria-labelledby="historyHeading">
+            <h2 id="historyHeading">Recent analyses</h2>
+            <ul class="history-list" id="historyList"></ul>
+        </section>
     </div>
 
     <script>
-        // DOM Elements
-        const dropZone = document.getElementById('dropZone');
-        const previewContainer = document.getElementById('previewContainer');
-        const imagePreview = document.getElementById('imagePreview');
-        const cameraPreview = document.getElementById('cameraPreview');
-        const photoCanvas = document.getElementById('photoCanvas');
-        const snapBtn = document.getElementById('snapBtn');
-        const fileInput = document.getElementById('fileInput');
-        const predictBtn = document.getElementById('predictBtn');
-        const captureBtn = document.getElementById('captureBtn');
-        const predictionContainer = document.getElementById('predictionContainer');
-        const confidenceDisplay = document.querySelector('.confidence');
-        const historySection = document.getElementById('historySection');
-        const historyItems = document.getElementById('historyItems');
-        const progressContainer = document.getElementById('progressContainer');
-        const progressFill = document.getElementById('progressFill');
-        const progressText = document.getElementById('progressText');
-        const quickActions = document.getElementById('quickActions');
-        const copyBtn = document.getElementById('copyBtn');
-        const exportBtn = document.getElementById('exportBtn');
+        const $ = (id) => document.getElementById(id);
 
-        // Current date for history
-        const currentDate = new Date();
-        const formattedDate = `${currentDate.toLocaleDateString()} ${currentDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+        const dropZone = $('dropZone');
+        const stage = $('stage');
+        const imagePreview = $('imagePreview');
+        const cameraPreview = $('cameraPreview');
+        const photoCanvas = $('photoCanvas');
+        const clearBtn = $('clearBtn');
+        const snapBtn = $('snapBtn');
+        const fileInput = $('fileInput');
+        const uploadBtn = $('uploadBtn');
+        const cameraBtn = $('cameraBtn');
+        const cameraBtnLabel = $('cameraBtnLabel');
+        const analyzeBtn = $('analyzeBtn');
+        const analyzeIcon = $('analyzeIcon');
+        const analyzeSpinner = $('analyzeSpinner');
+        const analyzeLabel = $('analyzeLabel');
+        const emptyState = $('emptyState');
+        const resultBody = $('resultBody');
+        const verdict = $('verdict');
+        const verdictIcon = $('verdictIcon');
+        const verdictLabel = $('verdictLabel');
+        const verdictSub = $('verdictSub');
+        const probValue = $('probValue');
+        const meterTrack = $('meterTrack');
+        const meterFill = $('meterFill');
+        const resultNote = $('resultNote');
+        const copyBtn = $('copyBtn');
+        const exportBtn = $('exportBtn');
+        const historySection = $('historySection');
+        const historyList = $('historyList');
 
-        // Enhanced Drag & Drop
-        ['dragenter', 'dragover'].forEach(eventName => {
-            dropZone.addEventListener(eventName, highlight, false);
-            previewContainer.addEventListener(eventName, highlight, false);
+        const HISTORY_LIMIT = 5;
+        const history = [];   // { image, crack, probability, confidence, time }
+        let current = null;   // latest result shown in the panel
+
+        const show = (el) => el.classList.remove('hidden');
+        const hide = (el) => el.classList.add('hidden');
+
+        // ---------- Image input ----------
+        dropZone.addEventListener('click', () => fileInput.click());
+        uploadBtn.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length) loadFile(fileInput.files[0]);
+            fileInput.value = '';
         });
 
-        ['dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, unhighlight, false);
-            previewContainer.addEventListener(eventName, unhighlight, false);
+        ['dragenter', 'dragover'].forEach((type) =>
+            stage.addEventListener(type, (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragging');
+            })
+        );
+        ['dragleave', 'drop'].forEach((type) =>
+            stage.addEventListener(type, (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragging');
+            })
+        );
+        stage.addEventListener('drop', (e) => {
+            const file = e.dataTransfer.files[0];
+            if (file) loadFile(file);
         });
 
-        function highlight(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            dropZone.style.borderColor = 'var(--primary-dark)';
-            dropZone.style.background = 'rgba(79, 70, 229, 0.1)';
+        function loadFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Please choose an image file (JPG, PNG or WEBP).');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => showImage(e.target.result);
+            reader.readAsDataURL(file);
         }
 
-        function unhighlight(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            dropZone.style.borderColor = 'var(--primary)';
-            dropZone.style.background = 'rgba(79, 70, 229, 0.05)';
+        function showImage(src) {
+            stopCamera();
+            imagePreview.src = src;
+            hide(dropZone);
+            hide(cameraPreview);
+            hide(snapBtn);
+            show(imagePreview);
+            show(clearBtn);
+            analyzeBtn.disabled = false;
+            clearResult();
         }
 
-        dropZone.addEventListener('drop', handleDrop, false);
-        previewContainer.addEventListener('drop', handleDrop, false);
-
-        function handleDrop(e) {
-            e.preventDefault();
-            const dt = e.dataTransfer;
-            const files = dt.files;
-            handleFiles(files);
+        function resetImage() {
+            stopCamera();
+            imagePreview.removeAttribute('src');
+            hide(imagePreview);
+            hide(cameraPreview);
+            hide(snapBtn);
+            hide(clearBtn);
+            show(dropZone);
+            analyzeBtn.disabled = true;
+            clearResult();
         }
 
-        // File Input Handling
-        fileInput.addEventListener('change', function(e) {
-            if (fileInput.files.length) {
-                handleFiles(fileInput.files);
+        clearBtn.addEventListener('click', resetImage);
+
+        // ---------- Camera ----------
+        cameraBtn.addEventListener('click', async () => {
+            if (cameraPreview.srcObject) {
+                resetImage();
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'environment' }
+                });
+                resetImage();
+                cameraPreview.srcObject = stream;
+                hide(dropZone);
+                show(cameraPreview);
+                show(snapBtn);
+                show(clearBtn);
+                cameraBtnLabel.textContent = 'Close camera';
+            } catch (err) {
+                console.error('Camera error:', err);
+                alert('Could not open the camera. Check that this page has permission to use it.');
             }
         });
 
-        function handleFiles(files) {
-            const file = files[0];
-            if (file && file.type.match('image.*')) {
-                const reader = new FileReader();
-                
-                reader.onload = function(event) {
-                    resetPreview();
-                    dropZone.classList.add('hidden');
-                    previewContainer.classList.remove('hidden');
-                    imagePreview.src = event.target.result;
-                    imagePreview.style.display = 'block';
-                    predictBtn.disabled = false;
-                }
-                
-                reader.readAsDataURL(file);
-            }
-        }
-
-        // Enhanced Camera Capture
-        captureBtn.addEventListener('click', function() {
-            if (cameraPreview.style.display === 'block') {
-                // Camera is already open, close it
-                stopCamera();
-                resetPreview();
-                captureBtn.innerHTML = '<span class="btn-icon">📷</span> Open Camera';
-            } else {
-                // Open camera with better constraints
-                const constraints = {
-                    video: { 
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 },
-                        facingMode: 'environment' // Use rear camera
-                    }
-                };
-                
-                navigator.mediaDevices.getUserMedia(constraints)
-                    .then(stream => {
-                        resetPreview();
-                        dropZone.classList.add('hidden');
-                        previewContainer.classList.remove('hidden');
-                        cameraPreview.srcObject = stream;
-                        cameraPreview.style.display = 'block';
-                        snapBtn.classList.remove('hidden');
-                        captureBtn.innerHTML = '<span class="btn-icon">❌</span> Close Camera';
-                    })
-                    .catch(err => {
-                        console.error("Error accessing camera: ", err);
-                        alert("Could not access the camera. Please make sure you've granted permission.");
-                    });
-            }
-        });
-
-        snapBtn.addEventListener('click', function() {
-            // Take photo from camera
+        snapBtn.addEventListener('click', () => {
             photoCanvas.width = cameraPreview.videoWidth;
             photoCanvas.height = cameraPreview.videoHeight;
             photoCanvas.getContext('2d').drawImage(cameraPreview, 0, 0);
-            
-            // Stop camera
-            stopCamera();
-            captureBtn.innerHTML = '<span class="btn-icon">📷</span> Open Camera';
-            
-            // Show captured photo
-            imagePreview.src = photoCanvas.toDataURL('image/png');
-            imagePreview.style.display = 'block';
-            cameraPreview.style.display = 'none';
-            snapBtn.classList.add('hidden');
-            predictBtn.disabled = false;
+            showImage(photoCanvas.toDataURL('image/jpeg', 0.92));
         });
 
         function stopCamera() {
             if (cameraPreview.srcObject) {
-                cameraPreview.srcObject.getTracks().forEach(track => track.stop());
+                cameraPreview.srcObject.getTracks().forEach((t) => t.stop());
                 cameraPreview.srcObject = null;
-                cameraPreview.style.display = 'none';
             }
+            cameraBtnLabel.textContent = 'Use camera';
         }
 
-        function resetPreview() {
-            // Hide all previews
-            imagePreview.style.display = 'none';
-            cameraPreview.style.display = 'none';
-            snapBtn.classList.add('hidden');
-            dropZone.classList.remove('hidden');
-            previewContainer.classList.add('hidden');
-            predictionContainer.classList.add('hidden');
-            quickActions.classList.add('hidden');
+        // ---------- Analysis ----------
+        function setBusy(busy) {
+            analyzeBtn.disabled = busy;
+            analyzeIcon.classList.toggle('hidden', busy);
+            analyzeSpinner.classList.toggle('hidden', !busy);
+            analyzeLabel.textContent = busy ? 'Analyzing…' : 'Analyze for cracks';
         }
 
-        // Prediction: send the image to the server's /predict endpoint
-        predictBtn.addEventListener('click', async function() {
-            predictBtn.disabled = true;
-            predictBtn.innerHTML = '<span class="btn-icon">⏳</span> Analyzing...';
-            predictBtn.classList.add('processing');
-            progressContainer.classList.remove('hidden');
-
-            // Indeterminate progress: creep toward 90% until the server answers
-            let progress = 0;
-            const setProgress = (v) => {
-                progressFill.style.width = `${v}%`;
-                progressText.textContent = `${Math.round(v)}%`;
-            };
-            setProgress(0);
-            const interval = setInterval(() => {
-                progress += (90 - progress) * 0.15;
-                setProgress(progress);
-            }, 150);
-
+        analyzeBtn.addEventListener('click', async () => {
+            if (!imagePreview.getAttribute('src')) return;
+            setBusy(true);
             try {
                 const res = await fetch('/predict', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ image: imagePreview.src })
                 });
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.detail || `Server error ${res.status}`);
-                clearInterval(interval);
-                setProgress(100);
-                showResults(data);
-            } catch (err) {
-                clearInterval(interval);
-                progressContainer.classList.add('hidden');
-                alert('Prediction failed: ' + err.message);
-            } finally {
-                predictBtn.innerHTML = '<span class="btn-icon">🔍</span> Analyze for Cracks';
-                predictBtn.classList.remove('processing');
-                predictBtn.disabled = false;
-            }
-        });
-
-        function showResults(data) {
-            predictionContainer.classList.remove('hidden');
-            historySection.classList.remove('hidden');
-            quickActions.classList.remove('hidden');
-
-            const isCracked = data.crack;
-            const confidenceText = data.confidence + '%';
-            const predictionText = document.querySelector('.prediction');
-
-            if (isCracked) {
-                predictionText.textContent = "Prediction: Crack Detected!";
-                predictionText.className = "prediction has-crack";
-                predictionContainer.style.backgroundColor = "#FEE2E2";
-            } else {
-                predictionText.textContent = "Prediction: No Crack Detected";
-                predictionText.className = "prediction no-crack";
-                predictionContainer.style.backgroundColor = "#D1FAE5";
-            }
-
-            confidenceDisplay.textContent = "Confidence: " + confidenceText;
-            addToHistory(imagePreview.src, isCracked, confidenceText);
-        }
-
-        // Enhanced History with Timestamps
-        function addToHistory(imageSrc, isCracked, confidence) {
-            const historyItem = document.createElement('div');
-            historyItem.className = 'history-item';
-            
-            historyItem.innerHTML = `
-                <img src="${imageSrc}" alt="History image">
-                <div>
-                    <div style="display: flex; align-items: center;">
-                        <span class="history-result ${isCracked ? 'crack' : 'no-crack-history'}">
-                            ${isCracked ? 'Crack Detected' : 'No Crack'}
-                        </span>
-                        <span class="history-time">${formattedDate}</span>
-                    </div>
-                    <div>Confidence: ${confidence}%</div>
-                </div>
-            `;
-            
-            historyItems.insertBefore(historyItem, historyItems.firstChild);
-            
-            if (historyItems.children.length > 5) {
-                historyItems.removeChild(historyItems.lastChild);
-            }
-        }
-
-        // Quick Actions
-        copyBtn.addEventListener('click', function() {
-            const prediction = document.querySelector('.prediction').textContent;
-            const confidence = document.querySelector('.confidence').textContent;
-            
-            navigator.clipboard.writeText(`${prediction}\n${confidence}`)
-                .then(() => {
-                    const originalText = copyBtn.textContent;
-                    copyBtn.textContent = '✓ Copied!';
-                    setTimeout(() => {
-                        copyBtn.textContent = originalText;
-                    }, 2000);
+                showResult({
+                    image: imagePreview.src,
+                    crack: data.crack,
+                    probability: data.probability_crack * 100,
+                    confidence: data.confidence,
+                    time: new Date()
                 });
+            } catch (err) {
+                alert('Analysis failed: ' + err.message);
+            } finally {
+                setBusy(false);
+            }
         });
 
-        // Export Report Functionality - Updated Version
-        exportBtn.addEventListener('click', async function() {
-            try {
-                // Show loading state
-                const originalText = exportBtn.innerHTML;
-                exportBtn.innerHTML = '<span class="btn-icon">⏳</span> Generating Report...';
-                exportBtn.disabled = true;
+        function clearResult() {
+            current = null;
+            hide(resultBody);
+            show(emptyState);
+            meterFill.style.width = '0';
+        }
 
-                // Create new PDF document
+        function showResult(r) {
+            current = r;
+            const tone = r.crack ? 'is-crack' : 'is-ok';
+            const prob = r.probability.toFixed(1);
+
+            verdict.className = 'verdict ' + tone;
+            verdictIcon.setAttribute('href', r.crack ? '#i-alert' : '#i-check');
+            verdictLabel.textContent = r.crack ? 'Crack detected' : 'No crack detected';
+            verdictSub.textContent = `${r.confidence}% confidence`;
+
+            probValue.textContent = `${prob}%`;
+            meterFill.className = 'meter-fill ' + tone;
+            meterTrack.setAttribute('aria-label', `Crack probability ${prob}%, threshold 50%`);
+
+            const margin = Math.abs(r.probability - 50);
+            if (margin < 15) {
+                resultNote.className = 'note borderline';
+                resultNote.textContent = 'This result is close to the threshold. Try a sharper close-up of the same area to confirm.';
+            } else {
+                resultNote.className = 'note';
+                resultNote.textContent = r.crack
+                    ? 'The model found features consistent with a crack in this image.'
+                    : 'The model found no features consistent with a crack in this image.';
+            }
+
+            hide(emptyState);
+            show(resultBody);
+            meterFill.style.width = '0';
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                meterFill.style.width = `${r.probability}%`;
+            }));
+
+            addToHistory(r);
+        }
+
+        // ---------- History ----------
+        const formatTime = (d) =>
+            `${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+        function addToHistory(r) {
+            history.unshift(r);
+            if (history.length > HISTORY_LIMIT) history.pop();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyList.replaceChildren(...history.map((r) => {
+                const li = document.createElement('li');
+                li.className = 'history-item';
+
+                const img = document.createElement('img');
+                img.src = r.image;
+                img.alt = '';
+
+                const main = document.createElement('div');
+                main.className = 'history-main';
+                const result = document.createElement('div');
+                result.className = 'history-result ' + (r.crack ? 'is-crack' : 'is-ok');
+                result.textContent = r.crack ? 'Crack detected' : 'No crack detected';
+                const meta = document.createElement('div');
+                meta.className = 'history-meta';
+                meta.textContent = `${r.confidence}% confidence · ${formatTime(r.time)}`;
+                main.append(result, meta);
+
+                li.append(img, main);
+                return li;
+            }));
+            historySection.classList.toggle('hidden', history.length === 0);
+        }
+
+        // ---------- Copy / export ----------
+        const resultText = (r) =>
+            `${r.crack ? 'Crack detected' : 'No crack detected'}\n` +
+            `Confidence: ${r.confidence}%\n` +
+            `Crack probability: ${r.probability.toFixed(1)}%`;
+
+        function flashLabel(btn, text) {
+            const label = btn.querySelector('span');
+            const original = label.textContent;
+            label.textContent = text;
+            setTimeout(() => { label.textContent = original; }, 2000);
+        }
+
+        copyBtn.addEventListener('click', async () => {
+            if (!current) return;
+            try {
+                await navigator.clipboard.writeText(resultText(current));
+                flashLabel(copyBtn, 'Copied');
+            } catch {
+                flashLabel(copyBtn, 'Copy failed');
+            }
+        });
+
+        exportBtn.addEventListener('click', async () => {
+            if (!current) return;
+            exportBtn.disabled = true;
+            try {
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF();
+                const r = current;
 
-                // Add title and metadata
                 doc.setFont('helvetica', 'bold');
-                doc.setFontSize(20);
-                doc.setTextColor(40);
-                doc.text('Concrete Crack Detection Report', 105, 20, { align: 'center' });
+                doc.setFontSize(18);
+                doc.setTextColor(22, 25, 31);
+                doc.text('Concrete Crack Detection Report', 14, 22);
 
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(10);
-                doc.setTextColor(100);
-                doc.text(`Report generated: ${new Date().toLocaleString()}`, 14, 30);
-                
-                // Add divider line
-                doc.setDrawColor(200);
+                doc.setTextColor(95, 102, 117);
+                doc.text(`Generated ${new Date().toLocaleString()}`, 14, 30);
+                doc.setDrawColor(226, 229, 234);
                 doc.line(14, 35, 196, 35);
 
-                // Add prediction results
-                const prediction = document.querySelector('.prediction').textContent;
-                const confidence = document.querySelector('.confidence').textContent;
-                const isCracked = prediction.includes('Crack Detected');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(15);
+                doc.setTextColor(...(r.crack ? [180, 35, 24] : [6, 118, 71]));
+                doc.text(r.crack ? 'Crack detected' : 'No crack detected', 14, 47);
 
-                doc.setFontSize(16);
-                doc.setTextColor(40);
-                doc.text('Analysis Results', 14, 45);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(11);
+                doc.setTextColor(22, 25, 31);
+                doc.text(`Confidence: ${r.confidence}%`, 14, 56);
+                doc.text(`Crack probability: ${r.probability.toFixed(1)}% (threshold 50%)`, 14, 63);
+                doc.text(`Analyzed: ${formatTime(r.time)}`, 14, 70);
 
-                doc.setFontSize(12);
-                doc.setTextColor(isCracked ? [239, 68, 68] : [16, 185, 129]);
-                doc.text(`• ${prediction}`, 20, 55);
-                doc.setTextColor(40);
-                doc.text(`• ${confidence}`, 20, 65);
+                const canvas = imageCanvas(imagePreview, 800, 600);
+                const w = 182, h = Math.min(160, w * canvas.height / canvas.width);
+                doc.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 14, 78, h * canvas.width / canvas.height, h);
 
-                // Add the analyzed image
-                try {
-                    const canvas = await createImageCanvas(imagePreview);
-                    const imgData = canvas.toDataURL('image/jpeg', 0.8);
-                    doc.addImage(imgData, 'JPEG', 14, 75, 180, 100);
-                } catch (imgError) {
-                    console.warn("Could not add image to report:", imgError);
-                    doc.text('⚠️ Image not available in report', 20, 85);
-                }
-
-                // Add history section if available
-                if (historyItems.children.length > 0) {
+                if (history.length > 1) {
                     doc.addPage();
-                    doc.setFontSize(16);
-                    doc.text('Analysis History', 14, 20);
-
-                    const historyData = [];
-                    const historyElements = historyItems.querySelectorAll('.history-item');
-
-                    historyElements.forEach(item => {
-                        const result = item.querySelector('.history-result').textContent;
-                        const confidence = item.querySelector('div > div:nth-child(2)').textContent.replace('Confidence: ', '');
-                        const time = item.querySelector('.history-time').textContent;
-                        historyData.push([result, confidence, time]);
-                    });
-
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(14);
+                    doc.text('Recent analyses', 14, 20);
                     doc.autoTable({
-                        startY: 30,
-                        head: [['Result', 'Confidence', 'Time']],
-                        body: historyData,
+                        startY: 28,
+                        head: [['Result', 'Confidence', 'Crack probability', 'Time']],
+                        body: history.map((h) => [
+                            h.crack ? 'Crack detected' : 'No crack detected',
+                            `${h.confidence}%`,
+                            `${h.probability.toFixed(1)}%`,
+                            formatTime(h.time)
+                        ]),
                         theme: 'grid',
-                        headStyles: {
-                            fillColor: [79, 70, 229],
-                            textColor: 255,
-                            fontSize: 10
-                        },
-                        bodyStyles: {
-                            fontSize: 9
-                        },
-                        styles: {
-                            overflow: 'linebreak',
-                            cellPadding: 2
-                        }
+                        headStyles: { fillColor: [31, 79, 209], textColor: 255, fontSize: 10 },
+                        bodyStyles: { fontSize: 9 }
                     });
                 }
 
-                // Add footer with page numbers
-                const pageCount = doc.internal.getNumberOfPages();
-                for (let i = 1; i <= pageCount; i++) {
+                const pages = doc.internal.getNumberOfPages();
+                for (let i = 1; i <= pages; i++) {
                     doc.setPage(i);
                     doc.setFontSize(8);
                     doc.setTextColor(150);
-                    doc.text(`Page ${i} of ${pageCount}`, 105, 287, { align: 'center' });
+                    doc.text(`Page ${i} of ${pages}`, 105, 287, { align: 'center' });
                 }
 
-                // Save the PDF
-                doc.save(`Crack_Report_${formatDateForFilename(new Date())}.pdf`);
-
-                // Restore button state
-                exportBtn.innerHTML = originalText;
+                doc.save(`Crack_Report_${fileStamp(new Date())}.pdf`);
+                flashLabel(exportBtn, 'Downloaded');
+            } catch (err) {
+                console.error('Export failed:', err);
+                if (confirm('The PDF could not be created. Save the result as a text file instead?')) {
+                    saveAsText();
+                }
+            } finally {
                 exportBtn.disabled = false;
-                exportBtn.textContent = '✓ Report Downloaded!';
-                setTimeout(() => {
-                    exportBtn.textContent = '📤 Export Report';
-                }, 2000);
-
-            } catch (error) {
-                console.error("Export failed:", error);
-                exportBtn.innerHTML = '<span class="btn-icon">❌</span> Export Failed';
-                setTimeout(() => {
-                    exportBtn.innerHTML = '<span class="btn-icon">📤</span> Export Report';
-                    exportBtn.disabled = false;
-                }, 2000);
-                
-                // Fallback option for users
-                if (confirm('PDF generation failed. Would you like to save the results as text instead?')) {
-                    saveResultsAsText();
-                }
             }
         });
 
-        // Helper function to create image canvas
-        async function createImageCanvas(imgElement) {
-            return new Promise((resolve) => {
-                const canvas = document.createElement('canvas');
-                const maxWidth = 800;
-                const maxHeight = 600;
-                
-                let width = imgElement.naturalWidth || imgElement.width;
-                let height = imgElement.naturalHeight || imgElement.height;
-                
-                // Resize if needed to prevent huge images
-                if (width > maxWidth || height > maxHeight) {
-                    const ratio = Math.min(maxWidth / width, maxHeight / height);
-                    width *= ratio;
-                    height *= ratio;
-                }
-                
-                canvas.width = width;
-                canvas.height = height;
-
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = 'white';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(imgElement, 0, 0, width, height);
-                
-                resolve(canvas);
-            });
+        function imageCanvas(img, maxW, maxH) {
+            let w = img.naturalWidth, h = img.naturalHeight;
+            const ratio = Math.min(1, maxW / w, maxH / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            return canvas;
         }
 
-        // Helper function to format date for filename
-        function formatDateForFilename(date) {
-            const pad = num => num.toString().padStart(2, '0');
-            return `${date.getFullYear()}${pad(date.getMonth()+1)}${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}`;
+        function fileStamp(d) {
+            const p = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
         }
 
-        // Fallback function to save results as text
-        function saveResultsAsText() {
-            const prediction = document.querySelector('.prediction').textContent;
-            const confidence = document.querySelector('.confidence').textContent;
-            
-            let historyText = '';
-            if (historyItems.children.length > 0) {
-                historyText = '\n\nRecent Analyses:\n';
-                const historyElements = historyItems.querySelectorAll('.history-item');
-                historyElements.forEach(item => {
-                    historyText += `- ${item.querySelector('.history-result').textContent} (${item.querySelector('div > div:nth-child(2)').textContent}) at ${item.querySelector('.history-time').textContent}\n`;
-                });
+        function saveAsText() {
+            let text = `Concrete Crack Detection Results\n\n${resultText(current)}`;
+            if (history.length > 1) {
+                text += '\n\nRecent analyses:\n' + history.map((h) =>
+                    `- ${h.crack ? 'Crack detected' : 'No crack detected'} (${h.confidence}%) at ${formatTime(h.time)}`
+                ).join('\n');
             }
-            
-            const blob = new Blob([`Concrete Crack Detection Results\n\n${prediction}\n${confidence}${historyText}`], { type: 'text/plain' });
-            const url = URL.createObjectURL(blob);
-            
+            const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Crack_Results_${formatDateForFilename(new Date())}.txt`;
-            document.body.appendChild(a);
+            a.download = `Crack_Results_${fileStamp(new Date())}.txt`;
             a.click();
-            document.body.removeChild(a);
             URL.revokeObjectURL(url);
         }
     </script>
